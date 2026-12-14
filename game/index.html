@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emberfall Tactics</title>
+  <style>
+    :root {
+      --bg-deep: #0a0b0e;
+      --bg-panel: rgba(15, 17, 23, 0.85);
+      --bg-panel-solid: #0f1117;
+      --border-color: rgba(245, 158, 11, 0.25);
+      --border-glow: rgba(245, 158, 11, 0.6);
+      --amber: #f59e0b;
+      --amber-bright: #fbbf24;
+      --amber-dark: #b45309;
+      --teal: #14b8a6;
+      --teal-glow: rgba(20, 184, 166, 0.5);
+      --red: #ef4444;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      font-family: var(--font-family);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      object-fit: contain;
+      background: #000;
+    }
+
+    /* Utility */
+    .hidden {
+      display: none !important;
+    }
+
+    /* HUD Overlay Base */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+      z-index: 10;
+    }
+
+    #hud button, #hud input, #hud select {
+      pointer-events: auto;
+    }
+
+    /* Top Left HUD */
+    #hudTop {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px 16px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+      max-width: 320px;
+    }
+
+    #hudTop h1 {
+      font-size: 14px;
+      letter-spacing: 2px;
+      color: var(--amber);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      text-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+    }
+
+    .stat-row {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stat-row span {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    /* Top Center Turn Bar */
+    #turnBar {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 16px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      max-width: 600px;
+    }
+
+    #turnBar .turn-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    #turnOrder {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      max-width: 520px;
+      padding-bottom: 2px;
+    }
+
+    .unit-chip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 11px;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s ease;
+    }
+
+    .unit-chip.active {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.15);
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.4);
+      color: var(--amber-bright);
+      font-weight: bold;
+    }
+
+    .unit-chip.enemy {
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .unit-chip.enemy.active {
+      border-color: var(--red);
+      background: rgba(239, 68, 68, 0.15);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    /* Left Bottom Unit Card */
+    #unitCard {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+      width: 280px;
+    }
+
+    #unitName {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    #unitClass {
+      font-size: 11px;
+      color: var(--teal);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+
+    #unitHp {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      height: 14px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    #unitHpFill {
+      background: linear-gradient(90deg, #10b981, #34d399);
+      height: 100%;
+      width: 100%;
+      transition: width 0.3s ease;
+    }
+
+    #unitStats {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 8px 0;
+    }
+
+    #unitStats div span {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    #unitAbility {
+      font-size: 11px;
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+      border-radius: 4px;
+      padding: 6px 8px;
+    }
+
+    /* Right Bottom Battle Log */
+    #hudLog {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+      width: 300px;
+      height: 160px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #hudLog h2 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding-bottom: 4px;
+    }
+
+    #logList {
+      list-style: none;
+      overflow-y: auto;
+      flex: 1;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 4px;
+    }
+
+    #logList li {
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    #logList li.highlight {
+      color: var(--amber);
+    }
+
+    #logList li.combat {
+      color: #fca5a5;
+    }
+
+    /* Bottom Center Controls */
+    #controls {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      background: linear-gradient(180deg, #1f2937, #111827);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: var(--text-main);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn:hover {
+      border-color: var(--amber);
+      background: linear-gradient(180deg, #374151, #1f2937);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+      color: var(--amber-bright);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #d97706, #b45309);
+      border-color: var(--amber-bright);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #f59e0b, #d97706);
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.6);
+    }
+
+    /* Bottom Right Help */
+    #hudHelp {
+      position: absolute;
+      bottom: 184px;
+      right: 16px;
+      background: var(--bg-panel);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 11px;
+      color: var(--text-muted);
+      max-width: 260px;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+      line-height: 1.4;
+    }
+
+    /* Center Banner Announcement */
+    #banner {
+      position: absolute;
+      top: 35%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(10, 11, 14, 0.9);
+      border: 2px solid var(--amber);
+      border-radius: 12px;
+      padding: 20px 48px;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: var(--amber-bright);
+      text-transform: uppercase;
+      text-align: center;
+      box-shadow: 0 0 40px rgba(245, 158, 11, 0.5);
+      z-index: 20;
+      pointer-events: none;
+      animation: bannerPulse 1.5s infinite alternate;
+    }
+
+    @keyframes bannerPulse {
+      0% { box-shadow: 0 0 20px rgba(245, 158, 11, 0.3); }
+      100% { box-shadow: 0 0 40px rgba(245, 158, 11, 0.7); }
+    }
+
+    /* Overlays (Title, Roster, End) */
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(10, 11, 14, 0.92);
+      backdrop-filter: blur(10px);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 32px;
+    }
+
+    #titleScreen {
+      background: linear-gradient(135deg, rgba(10, 11, 14, 0.5) 0%, rgba(20, 24, 34, 0.6) 100%);
+      backdrop-filter: blur(2px);
+    }
+
+    #titleScreen h1 {
+      font-size: 48px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: var(--amber-bright);
+      text-transform: uppercase;
+      text-shadow: 0 0 30px rgba(245, 158, 11, 0.6);
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    #titleScreen p {
+      font-size: 16px;
+      color: var(--text-muted);
+      margin-bottom: 36px;
+      letter-spacing: 1px;
+      text-align: center;
+      max-width: 500px;
+      line-height: 1.5;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 16px;
+    }
+
+    .button-group .btn {
+      padding: 12px 28px;
+      font-size: 14px;
+    }
+
+    /* Roster Panel */
+    #rosterPanel .roster-content {
+      background: var(--bg-panel-solid);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 24px;
+      width: 700px;
+      max-width: 90vw;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    #rosterPanel h2 {
+      font-size: 20px;
+      color: var(--amber);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    #rosterGrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 16px;
+      max-height: 400px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .roster-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .roster-card h3 {
+      font-size: 14px;
+      color: var(--text-main);
+    }
+
+    .roster-card .class-tag {
+      font-size: 10px;
+      color: var(--teal);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .roster-card .stats {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: 4px;
+    }
+
+    /* End Screen */
+    #endScreen h1 {
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: 4px;
+      color: var(--amber-bright);
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    #endScreen p {
+      font-size: 16px;
+      color: var(--text-muted);
+      margin-bottom: 28px;
+      text-align: center;
+      max-width: 450px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Canvas -->
+  <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+  <!-- HUD Overlay -->
+  <div id="hud">
+    <!-- Top-Left Panel -->
+    <div id="hudTop">
+      <h1>Emberfall Tactics</h1>
+      <div class="stat-row">Round: <span id="statRound">1</span></div>
+      <div class="stat-row">Phase: <span id="statPhase">Player Phase</span></div>
+      <div class="stat-row">Objective: <span id="statObjective">Defeat all enemies</span></div>
+    </div>
+
+    <!-- Top-Center Turn Bar -->
+    <div id="turnBar">
+      <div class="turn-label">Turn Order</div>
+      <div id="turnOrder">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+
+    <!-- Left-Bottom Unit Card -->
+    <div id="unitCard">
+      <div id="unitName">Select a Unit</div>
+      <div id="unitClass">--</div>
+      <div id="unitHp">
+        <div id="unitHpFill" style="width: 100%;"></div>
+      </div>
+      <div id="unitStats">
+        <div>ATK: <span id="statAtk">--</span></div>
+        <div>DEF: <span id="statDef">--</span></div>
+        <div>MOV: <span id="statMov">--</span></div>
+        <div>RNG: <span id="statRng">--</span></div>
+      </div>
+      <div id="unitAbility">Ability: None</div>
+    </div>
+
+    <!-- Right-Bottom Battle Log -->
+    <div id="hudLog">
+      <h2>Battle Log</h2>
+      <ul id="logList">
+        <li class="highlight">Battle commenced. Defend the ember shrine!</li>
+      </ul>
+    </div>
+
+    <!-- Bottom-Center Controls -->
+    <div id="controls">
+      <button id="btnAbility" class="btn">Ability</button>
+      <button id="btnWait" class="btn">Wait</button>
+      <button id="btnEndTurn" class="btn btn-primary">End Turn</button>
+      <button id="btnSound" class="btn">Sound: On</button>
+      <button id="btnRestart" class="btn">Restart</button>
+    </div>
+
+    <!-- Bottom-Right Help -->
+    <div id="hudHelp">
+      Click unit, blue tiles move, red tiles attack, use ability, end turn.
+    </div>
+
+    <!-- Center Banner Announcement -->
+    <div id="banner" class="hidden">Enemy Phase</div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="titleScreen" class="overlay">
+    <h1>Emberfall Tactics</h1>
+    <p>Defend the eternal ember shrine against the encroaching shadow legion in tactical turn-based combat.</p>
+    <div class="button-group">
+      <button id="btnPlay" class="btn btn-primary">Begin Battle</button>
+      <button id="btnRoster" class="btn">Roster</button>
+    </div>
+  </div>
+
+  <!-- Roster Overlay -->
+  <div id="rosterPanel" class="overlay hidden">
+    <div class="roster-content">
+      <h2>Warband Roster</h2>
+      <div id="rosterGrid">
+        <!-- Injected by JS -->
+      </div>
+      <div style="text-align: center;">
+        <button id="btnCloseRoster" class="btn btn-primary">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End Screen Overlay -->
+  <div id="endScreen" class="overlay hidden">
+    <h1 id="endTitle">Victory!</h1>
+    <p id="endText">The ember shrine is safe once more.</p>
+    <button id="btnPlayAgain" class="btn btn-primary">Play Again</button>
+  </div>
+
+  <!-- Main JS Entry Point -->
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
