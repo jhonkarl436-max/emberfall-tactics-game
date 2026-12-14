@@ -47,9 +47,49 @@ const TERRAIN_MAP = [
     "MMMMMMMMMMMM"
 ];
 
+const MISSIONS = [
+    { name: 'Ember Ridge', objective: 'Secure Ember Shrine', terrain: TERRAIN_MAP, enemies: null },
+    { name: 'Ashen Ford', objective: 'Cross the ford, rout the Captain', terrain: [
+        "MMMMMWMMMMMM",
+        "M....W.....M",
+        "F....W.....F",
+        ".....R......",
+        "S....W.....S",
+        ".....W......",
+        "F....W.....F",
+        "M....W.....M",
+        "MMMMMWMMMMMM"
+    ], enemies: [
+        { id: 'e1', name: 'Scout', cls: 'Skirmisher', team: 1, x: 3, y: 1, hp: 16, maxHp: 16, atk: 7, def: 1, move: 5, range: 1, speed: 11, ability: { name: 'Quick Stab', desc: 'Swift attack', cd: 0, maxCd: 1 }, color: '#d97706', alive: true, moved: false, acted: false },
+        { id: 'e2', name: 'Scout', cls: 'Skirmisher', team: 1, x: 8, y: 1, hp: 16, maxHp: 16, atk: 7, def: 1, move: 5, range: 1, speed: 11, ability: { name: 'Quick Stab', desc: 'Swift attack', cd: 0, maxCd: 1 }, color: '#d97706', alive: true, moved: false, acted: false },
+        { id: 'e3', name: 'Brute', cls: 'Brute', team: 1, x: 4, y: 2, hp: 35, maxHp: 35, atk: 10, def: 3, move: 3, range: 1, speed: 4, ability: { name: 'Cleave', desc: 'Sweep', cd: 0, maxCd: 2 }, color: '#dc2626', alive: true, moved: false, acted: false },
+        { id: 'e4', name: 'Brute', cls: 'Brute', team: 1, x: 7, y: 2, hp: 35, maxHp: 35, atk: 10, def: 3, move: 3, range: 1, speed: 4, ability: { name: 'Cleave', desc: 'Sweep', cd: 0, maxCd: 2 }, color: '#dc2626', alive: true, moved: false, acted: false },
+        { id: 'e5', name: 'Guard', cls: 'Brute', team: 1, x: 5, y: 1, hp: 35, maxHp: 35, atk: 10, def: 3, move: 3, range: 1, speed: 4, ability: { name: 'Cleave', desc: 'Sweep', cd: 0, maxCd: 2 }, color: '#dc2626', alive: true, moved: false, acted: false },
+        { id: 'e6', name: 'Captain Vane', cls: 'Captain', team: 1, x: 6, y: 1, hp: 30, maxHp: 30, atk: 10, def: 3, move: 4, range: 1, speed: 7, ability: { name: 'Command Strike', desc: 'Powerful blow', cd: 0, maxCd: 2 }, color: '#b91c1c', alive: true, moved: false, acted: false }
+    ] },
+    { name: 'Wraith at the Shrine', objective: 'Destroy the Ember Wraith', terrain: [
+        "MMMMMSMMMMMM",
+        "M....S.....M",
+        "F....S.....F",
+        "............",
+        "S....S.....S",
+        "............",
+        "F....S.....F",
+        "M....S.....M",
+        "MMMMMSMMMMMM"
+    ], enemies: [
+        { id: 'e1', name: 'Acolyte', cls: 'Dark Acolyte', team: 1, x: 4, y: 1, hp: 20, maxHp: 20, atk: 9, def: 1, move: 3, range: 2, speed: 7, ability: { name: 'Dark Bolt', desc: 'Shadow missile', cd: 0, maxCd: 2 }, color: '#7c3aed', alive: true, moved: false, acted: false },
+        { id: 'e2', name: 'Acolyte', cls: 'Dark Acolyte', team: 1, x: 7, y: 1, hp: 20, maxHp: 20, atk: 9, def: 1, move: 3, range: 2, speed: 7, ability: { name: 'Dark Bolt', desc: 'Shadow missile', cd: 0, maxCd: 2 }, color: '#7c3aed', alive: true, moved: false, acted: false },
+        { id: 'e3', name: 'Goblin', cls: 'Skirmisher', team: 1, x: 3, y: 2, hp: 16, maxHp: 16, atk: 7, def: 1, move: 5, range: 1, speed: 11, ability: { name: 'Quick Stab', desc: 'Swift attack', cd: 0, maxCd: 1 }, color: '#d97706', alive: true, moved: false, acted: false },
+        { id: 'e4', name: 'Goblin', cls: 'Skirmisher', team: 1, x: 8, y: 2, hp: 16, maxHp: 16, atk: 7, def: 1, move: 5, range: 1, speed: 11, ability: { name: 'Quick Stab', desc: 'Swift attack', cd: 0, maxCd: 1 }, color: '#d97706', alive: true, moved: false, acted: false },
+        { id: 'e5', name: 'Ember Wraith', cls: 'Boss', team: 1, x: 5, y: 1, hp: 46, maxHp: 46, atk: 12, def: 2, move: 4, range: 2, speed: 8, ability: { name: 'Hellfire Nova', desc: 'Devastating burst', cd: 0, maxCd: 3 }, color: '#b91c1c', alive: true, moved: false, acted: false }
+    ] }
+];
+
 // --- GAME STATE ---
 const state = {
     round: 1,
+    mission: 0,
     phase: 'title', // 'title' | 'player' | 'enemy' | 'over'
     selectedId: null,
     highlights: {
@@ -153,7 +193,7 @@ function inBounds(x, y) {
 
 function terrainAt(x, y) {
     if (!inBounds(x, y)) return 'M';
-    return TERRAIN_MAP[y][x];
+    return MISSIONS[state.mission].terrain[y][x];
 }
 
 function unitAt(x, y) {
@@ -199,16 +239,32 @@ function burstParticles(x, y, count = 12, color = '#ff6622') {
 }
 
 // --- BATTLE SETUP ---
-function setupBattle() {
-    state.units = [
-        // Player Heroes (Team 0)
-        { id: 'p1', name: 'Valen', cls: 'Knight', team: 0, x: 5, y: 7, hp: 32, maxHp: 32, atk: 9, def: 4, move: 4, range: 1, speed: 7, ability: { name: 'Shield Bash', desc: 'Stunning strike dealing 14 dmg', cd: 0, maxCd: 2 }, color: '#3b82f6', alive: true, moved: false, acted: false },
-        { id: 'p2', name: 'Lyra', cls: 'Archer', team: 0, x: 4, y: 8, hp: 22, maxHp: 22, atk: 8, def: 1, move: 4, range: 3, speed: 9, ability: { name: 'Volley', desc: 'Precise ranged sniper shot', cd: 0, maxCd: 2 }, color: '#10b981', alive: true, moved: false, acted: false },
-        { id: 'p3', name: 'Ignis', cls: 'Mage', team: 0, x: 6, y: 8, hp: 18, maxHp: 18, atk: 11, def: 0, move: 3, range: 2, speed: 6, ability: { name: 'Fireball', desc: 'Area explosion dealing 12 fire dmg', cd: 0, maxCd: 3 }, color: '#8b5cf6', alive: true, moved: false, acted: false },
-        { id: 'p4', name: 'Elena', cls: 'Cleric', team: 0, x: 3, y: 7, hp: 24, maxHp: 24, atk: 6, def: 2, move: 4, range: 1, speed: 8, ability: { name: 'Divine Heal', desc: 'Restore 12 HP to ally', cd: 0, maxCd: 2 }, color: '#ec4899', alive: true, moved: false, acted: false },
-        { id: 'p5', name: 'Kael', cls: 'Rogue', team: 0, x: 7, y: 7, hp: 20, maxHp: 20, atk: 10, def: 1, move: 6, range: 1, speed: 10, ability: { name: 'Shadowstep', desc: 'Teleport behind target for crit', cd: 0, maxCd: 3 }, color: '#f59e0b', alive: true, moved: false, acted: false },
+function setupBattle(missionIndex = state.mission) {
+    state.mission = missionIndex;
+    const m = MISSIONS[state.mission];
+    let heroes = state.units ? state.units.filter(u => u.team === 0) : [];
+    if (heroes.length === 0) {
+        heroes = [
+            // Player Heroes (Team 0)
+            { id: 'p1', name: 'Valen', cls: 'Knight', team: 0, x: 5, y: 7, hp: 32, maxHp: 32, atk: 9, def: 4, move: 4, range: 1, speed: 7, ability: { name: 'Shield Bash', desc: 'Stunning strike dealing 14 dmg', cd: 0, maxCd: 2 }, color: '#3b82f6', alive: true, moved: false, acted: false },
+            { id: 'p2', name: 'Lyra', cls: 'Archer', team: 0, x: 4, y: 8, hp: 22, maxHp: 22, atk: 8, def: 1, move: 4, range: 3, speed: 9, ability: { name: 'Volley', desc: 'Precise ranged sniper shot', cd: 0, maxCd: 2 }, color: '#10b981', alive: true, moved: false, acted: false },
+            { id: 'p3', name: 'Ignis', cls: 'Mage', team: 0, x: 6, y: 8, hp: 18, maxHp: 18, atk: 11, def: 0, move: 3, range: 2, speed: 6, ability: { name: 'Fireball', desc: 'Area explosion dealing 12 fire dmg', cd: 0, maxCd: 3 }, color: '#8b5cf6', alive: true, moved: false, acted: false },
+            { id: 'p4', name: 'Elena', cls: 'Cleric', team: 0, x: 3, y: 7, hp: 24, maxHp: 24, atk: 6, def: 2, move: 4, range: 1, speed: 8, ability: { name: 'Divine Heal', desc: 'Restore 12 HP to ally', cd: 0, maxCd: 2 }, color: '#ec4899', alive: true, moved: false, acted: false },
+            { id: 'p5', name: 'Kael', cls: 'Rogue', team: 0, x: 7, y: 7, hp: 20, maxHp: 20, atk: 10, def: 1, move: 6, range: 1, speed: 10, ability: { name: 'Shadowstep', desc: 'Teleport behind target for crit', cd: 0, maxCd: 3 }, color: '#f59e0b', alive: true, moved: false, acted: false }
+        ];
+    }
+    heroes.forEach(h => {
+        h.moved = false;
+        h.acted = false;
+        h.alive = true;
+        if (state.campaignBonus) {
+            h.maxHp += 4;
+        }
+        h.hp = h.maxHp;
+    });
+    state.campaignBonus = false;
 
-        // Enemies (Team 1)
+    const defaultEnemies = [
         { id: 'e1', name: 'Orc Brute', cls: 'Brute', team: 1, x: 5, y: 1, hp: 35, maxHp: 35, atk: 10, def: 3, move: 3, range: 1, speed: 4, ability: { name: 'Cleave', desc: 'Sweep adjacent foes', cd: 0, maxCd: 2 }, color: '#dc2626', alive: true, moved: false, acted: false },
         { id: 'e2', name: 'Orc Brute', cls: 'Brute', team: 1, x: 6, y: 1, hp: 35, maxHp: 35, atk: 10, def: 3, move: 3, range: 1, speed: 4, ability: { name: 'Cleave', desc: 'Sweep adjacent foes', cd: 0, maxCd: 2 }, color: '#dc2626', alive: true, moved: false, acted: false },
         { id: 'e3', name: 'Goblin', cls: 'Skirmisher', team: 1, x: 3, y: 2, hp: 16, maxHp: 16, atk: 7, def: 1, move: 5, range: 1, speed: 11, ability: { name: 'Quick Stab', desc: 'Swift attack & retreat', cd: 0, maxCd: 1 }, color: '#d97706', alive: true, moved: false, acted: false },
@@ -217,11 +273,15 @@ function setupBattle() {
         { id: 'e6', name: 'Ember Wraith', cls: 'Boss', team: 1, x: 5, y: 0, hp: 65, maxHp: 65, atk: 14, def: 5, move: 4, range: 2, speed: 8, ability: { name: 'Hellfire Nova', desc: 'Devastating burst around self', cd: 0, maxCd: 3 }, color: '#b91c1c', alive: true, moved: false, acted: false }
     ];
 
+    const enemiesSrc = m.enemies ? m.enemies : defaultEnemies;
+    const enemies = JSON.parse(JSON.stringify(enemiesSrc));
+
+    state.units = [...heroes, ...enemies];
     state.round = 1;
     state.phase = 'player';
     state.selectedId = 'p1';
     state.night = false;
-    logMsg('Battle initialized. Round 1 begins.');
+    logMsg(`Battle initialized (${m.name}). Round 1 begins.`);
 }
 
 // --- SHOT MODES ---
@@ -241,23 +301,50 @@ function applyShotMode() {
         ];
     } else if (mode === 'play') {
         state.phase = 'player';
+        state.round = 3;
         if (titleScreen) titleScreen.classList.add('hidden');
         if (rosterPanel) rosterPanel.classList.add('hidden');
-        state.selectedId = 'p1';
+
         const valen = state.units.find(u => u.id === 'p1');
-        if (valen) {
-            valen.x = 5;
-            valen.y = 6;
+        const lyra = state.units.find(u => u.id === 'p2');
+        const ignis = state.units.find(u => u.id === 'p3');
+        const elena = state.units.find(u => u.id === 'p4');
+        const kael = state.units.find(u => u.id === 'p5');
+
+        if (valen) { valen.x = 4; valen.y = 2; valen.hp = 26; }
+        if (lyra)  { lyra.x = 5; lyra.y = 5; lyra.hp = 18; }
+        if (ignis) { ignis.x = 6; ignis.y = 5; ignis.hp = 14; }
+        if (elena) { elena.x = 3; elena.y = 6; elena.hp = 20; }
+        if (kael)  { kael.x = 7; kael.y = 6; kael.hp = 16; }
+
+        const e1 = state.units.find(u => u.id === 'e1');
+        const e2 = state.units.find(u => u.id === 'e2');
+        const e3 = state.units.find(u => u.id === 'e3');
+        const e4 = state.units.find(u => u.id === 'e4');
+        const e5 = state.units.find(u => u.id === 'e5');
+        const e6 = state.units.find(u => u.id === 'e6');
+
+        if (e1) { e1.x = 5; e1.y = 3; e1.hp = 24; }
+        if (e2) { e2.x = 6; e2.y = 3; e2.hp = 28; }
+        if (e3) { e3.x = 4; e3.y = 3; e3.hp = 12; }
+        if (e4) { e4.x = 7; e4.y = 3; e4.hp = 14; }
+        if (e5) { e5.x = 5; e5.y = 2; e5.hp = 16; }
+        if (e6) { e6.x = 6; e6.y = 2; e6.hp = 48; }
+
+        state.selectedId = 'p2'; // Lyra (Archer)
+        if (lyra) {
+            state.highlights.move = computeMoveTiles(lyra);
+            state.highlights.attack = computeAttackTiles(lyra);
         }
-        state.highlights.move = [{x: 4, y: 6}, {x: 5, y: 5}, {x: 6, y: 6}, {x: 4, y: 5}, {x: 6, y: 5}];
-        state.highlights.attack = [{x: 5, y: 5}];
+
         state.log = [
-            { text: 'Round 1: Player Phase active.' },
-            { text: 'Valen advances toward the frontline.' },
-            { text: 'Lyra and Ignis provide fire support.' },
+            { text: 'Round 3: Mid-battle clash at the ridge!' },
+            { text: 'Lyra takes aim at advancing enemy warband.' },
+            { text: 'Heroes hold the line against Orc Brutes and Goblins.' },
             { text: 'Objective: Defeat all enemy forces.' }
         ];
     } else if (mode === 'roster') {
+        state.mission = 1;
         state.phase = 'player';
         if (titleScreen) titleScreen.classList.add('hidden');
         if (rosterPanel) rosterPanel.classList.remove('hidden');
@@ -267,30 +354,41 @@ function applyShotMode() {
         ];
         fillRosterGrid();
     } else if (mode === 'boss') {
+        state.mission = 2;
+        setupBattle(2);
         state.night = true;
         state.phase = 'player';
         if (titleScreen) titleScreen.classList.add('hidden');
         if (rosterPanel) rosterPanel.classList.add('hidden');
-        state.selectedId = 'p3'; // Mage Ignis selected
         const ignis = state.units.find(u => u.id === 'p3');
         if (ignis) {
             ignis.x = 5;
             ignis.y = 2;
         }
-        const boss = state.units.find(u => u.id === 'e6');
+        const boss = state.units.find(u => u.cls === 'Boss' || u.name.includes('Wraith') || u.id === 'e5' || u.id === 'e6');
         if (boss) {
             boss.x = 5;
-            boss.y = 0;
-            boss.hp = 42; // Wounded boss near shrine
+            boss.y = 1;
+            boss.hp = 20;
+            boss.maxHp = 46;
+            boss.enraged = true;
+            boss.atk += 3;
+            boss.move += 1;
+        }
+        const e1 = state.units.find(u => u.id === 'e1');
+        if (e1) {
+            e1.x = 2;
+            e1.y = 5;
         }
         // Wound heroes
         state.units.forEach(u => {
             if (u.team === 0) u.hp = Math.floor(u.maxHp * 0.55);
         });
-        state.highlights.attack = [{x: 5, y: 0}, {x: 4, y: 0}, {x: 6, y: 0}, {x: 5, y: 1}];
+        selectUnit('p3');
         state.log = [
             { text: 'Round 6: Final showdown at the Ember Shrine!' },
-            { text: 'Ignis channels Fireball against the Ember Wraith.' },
+            { text: 'The Ember Wraith ENRAGES! ATK up!' },
+            { text: 'Ignis channels Fireball against the enraged Ember Wraith.' },
             { text: 'Heroes are battle-wounded but hold the line.' },
             { text: 'Ember Wraith corruption spreading!' }
         ];
@@ -308,6 +406,20 @@ function fillRosterGrid() {
     const grid = document.getElementById('rosterGrid');
     if (!grid) return;
     grid.innerHTML = '';
+
+    const missionTexts = MISSIONS.map((m, idx) => {
+        let prefix = '';
+        if (idx < state.mission) prefix = '✓ ';
+        else if (idx === state.mission) prefix = '▶ ';
+        return `${prefix}${idx + 1} ${m.name}`;
+    });
+    const campaignStr = `CAMPAIGN — ${missionTexts.join(' · ')}`;
+
+    const strip = document.createElement('div');
+    strip.style.cssText = 'background: rgba(30, 41, 59, 0.95); border: 1px solid #3b82f6; border-radius: 6px; padding: 12px; margin-bottom: 12px; color: #f8fafc; font-size: 15px; font-weight: bold; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.3);';
+    strip.textContent = campaignStr;
+    grid.appendChild(strip);
+
     const heroes = state.units.filter(u => u.team === 0);
     heroes.forEach(h => {
         const card = document.createElement('div');
@@ -341,9 +453,14 @@ function updateHud() {
     }
 
     const statObjective = document.getElementById('statObjective');
-    if (statObjective) {
-        const shrine = unitAt(5, 0);
-        statObjective.textContent = shrine && shrine.team === 1 ? 'Wraith holds Shrine' : 'Secure Ember Shrine';
+    if (statObjective && MISSIONS && MISSIONS[state.mission]) {
+        const m = MISSIONS[state.mission];
+        let objText = m.objective;
+        if (state.mission === 0) {
+            const shrine = unitAt(5, 0);
+            if (shrine && shrine.team === 1) objText = 'Wraith holds Shrine';
+        }
+        statObjective.textContent = `Mission ${state.mission+1}/3 · ${m.name} — ${objText}`;
     }
 
     // Turn Order Chips
@@ -453,6 +570,9 @@ function render() {
 
     // 5. Draw Selection Reticle
     drawSelection(ctx);
+
+    // 5.5 Draw Damage Forecast Panel
+    drawDamageForecast(ctx);
 
     // 6. Draw Particles & Embers
     drawParticles(ctx);
@@ -596,16 +716,33 @@ function drawUnit(ctx, u) {
     ctx.ellipse(cx, cy + 14, 16, 6, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Team Ring (Cyan hero / Red enemy)
+    // 2. Team Ring (Thicker team ring with subtle dark outline)
     const isHero = u.team === 0;
-    ctx.fillStyle = isHero ? 'rgba(34, 211, 238, 0.25)' : 'rgba(239, 68, 68, 0.25)';
+    const teamRingColor = isHero ? (u.cls === 'Archer' ? '#10b981' : '#22d3ee') : '#ef4444';
+    const teamFillColor = isHero ? (u.cls === 'Archer' ? 'rgba(16, 185, 129, 0.25)' : 'rgba(34, 211, 238, 0.25)') : 'rgba(239, 68, 68, 0.25)';
+
+    ctx.fillStyle = teamFillColor;
     ctx.beginPath();
     ctx.arc(cx, cy + 8, 23, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = isHero ? '#22d3ee' : '#ef4444';
-    ctx.lineWidth = 2.5;
+    // Subtle dark outline
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 4.5;
     ctx.stroke();
+
+    // Colored ring stroke
+    ctx.strokeStyle = teamRingColor;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    if (u.enraged) {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(cx, cy + 8, 25, 0, Math.PI * 2);
+        ctx.stroke();
+    }
 
     // Acted Dimming
     if (u.acted) {
@@ -613,10 +750,16 @@ function drawUnit(ctx, u) {
     }
 
     const skinTone = '#ffe0bd';
-    const isBoss = u.cls === 'Boss' || u.name.includes('Wraith') || u.name.includes('Boss');
+    const isBoss = u.name.includes('Wraith') || (u.maxHp || u.hp) >= 40 || u.cls === 'Boss';
     const isOrc = u.cls === 'Brute' || u.cls === 'Orc' || u.name.includes('Orc') || u.name.includes('Brute');
     const isGoblin = u.cls === 'Skirmisher' || u.cls === 'Goblin' || u.name.includes('Goblin') || u.name.includes('Skirmisher');
     const isAcolyte = u.cls === 'Dark Acolyte' || u.cls === 'Acolyte' || u.name.includes('Acolyte');
+
+    if (isBoss) {
+        ctx.translate(cx, cy);
+        ctx.scale(1.15, 1.15);
+        ctx.translate(-cx, -cy);
+    }
 
     if (isBoss) {
         // Boss: Ember Wraith (bigger, flame aura, wings, horns, glowing eyes)
@@ -845,19 +988,247 @@ function drawUnit(ctx, u) {
         }
     }
 
-    // Brighter HP Bar with White Border
-    const barW = 42;
-    const barH = 5;
-    const barX = cx - barW / 2;
-    const barY = ry + TILE_SIZE - 9;
-    ctx.fillStyle = 'rgba(10, 11, 14, 0.85)';
+    // Boss gold crown/star marker above ring but below intent badge
+    if (isBoss) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('👑', cx, ry - 10);
+    }
+
+    // Class Glyph Badge at unit's lower-right
+    let glyph = 'U';
+    let badgeBg = '#475569';
+    if (u.cls === 'Knight') { glyph = 'K'; badgeBg = '#3b82f6'; }
+    else if (u.cls === 'Archer') { glyph = 'A'; badgeBg = '#10b981'; }
+    else if (u.cls === 'Mage') { glyph = 'M'; badgeBg = '#8b5cf6'; }
+    else if (u.cls === 'Cleric') { glyph = 'C'; badgeBg = '#ec4899'; }
+    else if (u.cls === 'Rogue') { glyph = 'R'; badgeBg = '#f59e0b'; }
+    else if (u.cls === 'Captain' || (u.name && u.name.includes('Captain'))) { glyph = '★'; badgeBg = '#b91c1c'; }
+    else if (u.cls === 'Boss' || (u.name && u.name.includes('Wraith'))) { glyph = 'W'; badgeBg = '#b91c1c'; }
+    else if (u.cls === 'Dark Acolyte' || u.cls === 'Acolyte' || (u.name && u.name.includes('Acolyte'))) { glyph = '✦'; badgeBg = '#7c3aed'; }
+    else if (u.cls === 'Brute' || (u.name && (u.name.includes('Orc') || u.name.includes('Brute') || u.name.includes('Guard')))) { glyph = 'O'; badgeBg = '#dc2626'; }
+    else if (u.cls === 'Skirmisher' || (u.name && (u.name.includes('Goblin') || u.name.includes('Scout')))) { glyph = 'G'; badgeBg = '#d97706'; }
+    else {
+        glyph = (u.cls ? u.cls[0] : (u.name ? u.name[0] : 'U')).toUpperCase();
+        badgeBg = u.color || '#475569';
+    }
+
+    const badgeX = cx + 15;
+    const badgeY = cy + 12;
+    ctx.fillStyle = badgeBg;
+    ctx.beginPath();
+    ctx.arc(badgeX, badgeY, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(glyph, badgeX, badgeY);
+
+    // HP Bar: wider (tile width - 8), taller (6px), dark background, green->amber->red by fraction, white 1px border
+    const barW = TILE_SIZE - 8;
+    const barH = 6;
+    const barX = rx + 4;
+    const barY = ry + TILE_SIZE - 10;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
     ctx.fillRect(barX, barY, barW, barH);
+
     const hpPct = Math.max(0, Math.min(1, u.hp / u.maxHp));
-    ctx.fillStyle = isHero ? '#3b82f6' : '#ef4444';
+    let hpColor = '#10b981'; // green
+    if (hpPct <= 0.25) {
+        hpColor = '#ef4444'; // red
+    } else if (hpPct <= 0.6) {
+        hpColor = '#f59e0b'; // amber
+    }
+    ctx.fillStyle = hpColor;
     ctx.fillRect(barX, barY, barW * hpPct, barH);
+
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1;
     ctx.strokeRect(barX, barY, barW, barH);
+
+    ctx.restore();
+
+    // Draw Enemy Intent Badge if enemy is alive
+    if (!isHero && u.alive) {
+        const intent = enemyIntent(u);
+        if (intent && intent.target) {
+            const text = intent.kind === 'attack' ? `⚔ ${intent.target.name} ${intent.dmg}` : `➜ ${intent.target.name}`;
+            ctx.save();
+            ctx.font = 'bold 11px sans-serif';
+            const textWidth = ctx.measureText(text).width;
+            const pillW = textWidth + 12;
+            const pillH = 18;
+            const pillX = cx - pillW / 2;
+            const pillY = u.enraged ? ry - 38 : ry - 18;
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            ctx.beginPath();
+            ctx.roundRect(pillX, pillY, pillW, pillH, 4);
+            ctx.fill();
+
+            ctx.strokeStyle = intent.kind === 'attack' ? '#ef4444' : '#fbbf24';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#f3f4f6';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, cx, pillY + pillH / 2);
+            ctx.restore();
+        }
+    }
+
+    if (u.enraged) {
+        ctx.save();
+        ctx.font = 'bold 10px sans-serif';
+        const text = 'ENRAGED';
+        const textWidth = ctx.measureText(text).width;
+        const pillW = textWidth + 10;
+        const pillH = 16;
+        const hasIntent = !isHero && u.alive && enemyIntent(u).target;
+        const pillY = hasIntent ? ry - 18 : ry - 18;
+        const pillX = cx - pillW / 2;
+
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.roundRect(pillX, pillY, pillW, pillH, 4);
+        ctx.fill();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, cx, pillY + pillH / 2);
+        ctx.restore();
+    }
+}
+
+function enemyIntent(enemy) {
+    if (!enemy || !enemy.alive) return { target: null, dmg: 0, kind: 'advance' };
+    const heroes = state.units.filter(u => u.team === 0 && u.alive);
+    if (heroes.length === 0) return { target: null, dmg: 0, kind: 'advance' };
+
+    let nearestHero = null;
+    let minHeroDist = 999;
+    heroes.forEach(hero => {
+        const d = Math.abs(hero.x - enemy.x) + Math.abs(hero.y - enemy.y);
+        if (d < minHeroDist) {
+            minHeroDist = d;
+            nearestHero = hero;
+        }
+    });
+
+    const reach = (enemy.move || 3) + (enemy.range || 1);
+    if (minHeroDist <= reach && nearestHero) {
+        const defTerrain = terrainAt(nearestHero.x, nearestHero.y);
+        let terrainDef = 0;
+        if (defTerrain === 'F') terrainDef = 2;
+        else if (defTerrain === 'S') terrainDef = 1;
+        else if (defTerrain === 'M') terrainDef = 3;
+
+        let dmg = Math.max(1, enemy.atk - nearestHero.def - terrainDef);
+        return { target: nearestHero, dmg, kind: 'attack' };
+    } else {
+        return { target: nearestHero, dmg: 0, kind: 'advance' };
+    }
+}
+
+function drawDamageForecast(ctx) {
+    if (!state.selectedId) return;
+    const selectedHero = state.units.find(u => u.id === state.selectedId && u.team === 0 && u.alive);
+    if (!selectedHero) return;
+
+    let forecastEnemy = null;
+    const attackTiles = state.highlights.attack.length > 0 ? state.highlights.attack : computeAttackTiles(selectedHero);
+    for (const t of attackTiles) {
+        const occupant = unitAt(t.x, t.y);
+        if (occupant && occupant.team === 1 && occupant.alive) {
+            forecastEnemy = occupant;
+            break;
+        }
+    }
+    if (!forecastEnemy) return;
+
+    const defTerrain = terrainAt(forecastEnemy.x, forecastEnemy.y);
+    let terrainDef = 0;
+    if (defTerrain === 'F') terrainDef = 2;
+    else if (defTerrain === 'S') terrainDef = 1;
+    else if (defTerrain === 'M') terrainDef = 3;
+
+    const flank = flankBonus(selectedHero, forecastEnemy);
+
+    let baseDmg = Math.max(1, selectedHero.atk - forecastEnemy.def - terrainDef + flank);
+    let critDmg = Math.floor(baseDmg * 1.5);
+    let newHp = Math.max(0, forecastEnemy.hp - baseDmg);
+
+    const dist = Math.abs(selectedHero.x - forecastEnemy.x) + Math.abs(selectedHero.y - forecastEnemy.y);
+    let counterText = '—';
+    const defRng = forecastEnemy.range || 1;
+    if (dist <= defRng) {
+        const counterDmg = Math.max(1, Math.floor(forecastEnemy.atk * 0.6) - selectedHero.def);
+        counterText = `${counterDmg}`;
+    }
+
+    const rx = BOARD_ORIGIN_X + forecastEnemy.x * TILE_SIZE;
+    const ry = BOARD_ORIGIN_Y + forecastEnemy.y * TILE_SIZE;
+
+    const lines = [];
+    lines.push({ text: `DMG ${baseDmg}  (crit ${critDmg})`, color: '#f3f4f6' });
+    if (flank > 0) {
+        lines.push({ text: `Flank +${flank}`, color: '#10b981' });
+    }
+    if (terrainDef > 0) {
+        lines.push({ text: `Terrain DEF +${terrainDef}`, color: '#f3f4f6' });
+    }
+    lines.push({ text: `Enemy HP ${forecastEnemy.hp} → ${newHp}`, color: '#f3f4f6' });
+    lines.push({ text: `Counter ${counterText}`, color: '#f3f4f6' });
+    lines.push({ text: `Hit 90%`, color: '#f3f4f6' });
+
+    let panelW = 215;
+    let panelH = 30 + lines.length * 18 + 10;
+    let panelX = rx + TILE_SIZE + 12;
+    let panelY = ry;
+    if (panelX + panelW > ctx.canvas.width - 16) {
+        panelX = rx - panelW - 12;
+    }
+    if (panelY + panelH > ctx.canvas.height - 16) {
+        panelY = ctx.canvas.height - panelH - 16;
+    }
+    if (panelY < 16) panelY = 16;
+    if (panelX < 16) panelX = 16;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 17, 23, 0.92)';
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(panelX, panelY, panelW, panelH, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillStyle = '#fbbf24';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(`FORECAST  ${selectedHero.name} → ${forecastEnemy.name}`, panelX + 12, panelY + 10);
+
+    ctx.font = '13px sans-serif';
+    let yOffset = panelY + 36;
+    for (const l of lines) {
+        ctx.fillStyle = l.color;
+        ctx.fillText(l.text, panelX + 12, yOffset);
+        yOffset += 18;
+    }
 
     ctx.restore();
 }
@@ -1043,6 +1414,24 @@ function selectUnit(id) {
     updateHud();
 }
 
+function flankBonus(attacker, defender) {
+    if (!attacker || !defender) return 0;
+    const allies = state.units.filter(u => u.team === attacker.team && u.alive && u.id !== attacker.id);
+    const adjacentAllies = allies.filter(u => Math.abs(u.x - defender.x) + Math.abs(u.y - defender.y) === 1);
+    if (adjacentAllies.length === 0) return 0;
+
+    const adjacentTeam = [attacker, ...allies].filter(u => u.alive && Math.abs(u.x - defender.x) + Math.abs(u.y - defender.y) === 1);
+    const hasLeft = adjacentTeam.some(u => u.x === defender.x - 1 && u.y === defender.y);
+    const hasRight = adjacentTeam.some(u => u.x === defender.x + 1 && u.y === defender.y);
+    const hasTop = adjacentTeam.some(u => u.x === defender.x && u.y === defender.y - 1);
+    const hasBottom = adjacentTeam.some(u => u.x === defender.x && u.y === defender.y + 1);
+
+    if ((hasLeft && hasRight) || (hasTop && hasBottom)) {
+        return 4;
+    }
+    return 2;
+}
+
 // --- COMBAT & ACTIONS ---
 function executeAttack(attacker, defender) {
     if (!attacker || !defender) return;
@@ -1055,7 +1444,8 @@ function executeAttack(attacker, defender) {
     else if (defTerrain === 'M') terrainDef = 3;
 
     const variance = Math.floor(rng() * 5) - 2;
-    let baseDmg = attacker.atk - defender.def - terrainDef + variance;
+    const flank = flankBonus(attacker, defender);
+    let baseDmg = attacker.atk - defender.def - terrainDef + flank + variance;
     if (baseDmg < 1) baseDmg = 1;
 
     const isCrit = rng() < 0.15;
@@ -1065,7 +1455,15 @@ function executeAttack(attacker, defender) {
     burstParticles(defender.x, defender.y, isCrit ? 18 : 10, '#ef4444');
     addFloater(defender.x, defender.y, `-${finalDmg}${isCrit ? ' CRIT!' : ''}`, isCrit ? '#f59e0b' : '#ef4444');
 
-    logMsg(`${attacker.name} attacks ${defender.name} for ${finalDmg} damage${isCrit ? ' (Critical!)' : ''}.`);
+    logMsg(`${attacker.name} attacks ${defender.name} for ${finalDmg} damage${flank > 0 ? ` (Flank +${flank}!)` : ''}${isCrit ? ' (Critical!)' : ''}.`);
+
+    if (defender.hp > 0 && defender.maxHp >= 40 && !defender.enraged && defender.hp < defender.maxHp / 2) {
+        defender.enraged = true;
+        defender.atk += 3;
+        defender.move += 1;
+        logMsg(`The ${defender.name} ENRAGES! ATK up!`);
+        addFloater(defender.x, defender.y, 'ENRAGED!', '#ef4444');
+    }
 
     if (defender.hp <= 0) {
         defender.hp = 0;
@@ -1359,10 +1757,11 @@ async function runEnemyPhase() {
             sfx('attack');
             const defTerrain = terrainAt(targetHero.x, targetHero.y);
             let terrainDef = defTerrain === 'F' ? 2 : (defTerrain === 'S' ? 1 : 0);
-            const dmg = Math.max(1, enemy.atk - targetHero.def - terrainDef + Math.floor(rng() * 3) - 1);
+            const flank = flankBonus(enemy, targetHero);
+            const dmg = Math.max(1, enemy.atk - targetHero.def - terrainDef + flank + Math.floor(rng() * 3) - 1);
             targetHero.hp -= dmg;
             addFloater(targetHero.x, targetHero.y, `-${dmg}`, '#dc2626');
-            logMsg(`${enemy.name} attacks ${targetHero.name} for ${dmg} damage.`);
+            logMsg(`${enemy.name} attacks ${targetHero.name} for ${dmg} damage${flank > 0 ? ` (Flank +${flank}!)` : ''}.`);
             burstParticles(targetHero.x, targetHero.y, 12, '#dc2626');
 
             if (targetHero.hp <= 0) {
@@ -1414,7 +1813,11 @@ function checkWinCondition() {
     }
 
     if (!enemiesAlive) {
-        triggerEndScreen(true, 'Victory! Emberfall Secured');
+        if (state.mission < 2) {
+            triggerEndScreen(true, 'Mission Complete!');
+        } else {
+            triggerEndScreen(true, 'Campaign Victory — the Shrine is safe!');
+        }
         return;
     }
 
@@ -1428,6 +1831,7 @@ function triggerEndScreen(won, message) {
     const endScreenEl = document.getElementById('endScreen');
     const endTitleEl = document.getElementById('endTitle');
     const endStatsEl = document.getElementById('endStats');
+    const btnPlayAgain = document.getElementById('btnPlayAgain');
 
     if (endScreenEl) endScreenEl.style.display = 'flex';
     if (endTitleEl) endTitleEl.textContent = message;
@@ -1435,12 +1839,37 @@ function triggerEndScreen(won, message) {
     const heroesAliveCount = state.units.filter(u => u.team === 0 && u.alive).length;
     const kills = state.units.filter(u => u.team === 1 && !u.alive).length;
 
-    if (endStatsEl) {
-        endStatsEl.innerHTML = `
-            <div>Rounds Survived: ${state.round}</div>
-            <div>Heroes Standing: ${heroesAliveCount} / 5</div>
-            <div>Enemies Defeated: ${kills} / 6</div>
-        `;
+    if (won) {
+        if (state.mission < 2) {
+            if (endStatsEl) {
+                endStatsEl.innerHTML = `
+                    <div style="font-weight: bold; color: #60a5fa; margin-bottom: 6px;">Next: Mission ${state.mission+2}/3 · ${MISSIONS[state.mission+1].name}</div>
+                    <div>Rounds Survived: ${state.round}</div>
+                    <div>Heroes Standing: ${heroesAliveCount} / 5</div>
+                    <div>Enemies Defeated: ${kills} / 6</div>
+                `;
+            }
+            if (btnPlayAgain) btnPlayAgain.textContent = `Next: Mission ${state.mission+2}/3 · ${MISSIONS[state.mission+1].name}`;
+        } else {
+            if (endStatsEl) {
+                endStatsEl.innerHTML = `
+                    <div style="font-weight: bold; color: #34d399; margin-bottom: 6px;">Campaign Victory — the Shrine is safe!</div>
+                    <div>Rounds Survived: ${state.round}</div>
+                    <div>Heroes Standing: ${heroesAliveCount} / 5</div>
+                    <div>Enemies Defeated: ${kills} / 6</div>
+                `;
+            }
+            if (btnPlayAgain) btnPlayAgain.textContent = 'Restart Campaign';
+        }
+    } else {
+        if (endStatsEl) {
+            endStatsEl.innerHTML = `
+                <div>Rounds Survived: ${state.round}</div>
+                <div>Heroes Standing: ${heroesAliveCount} / 5</div>
+                <div>Enemies Defeated: ${kills} / 6</div>
+            `;
+        }
+        if (btnPlayAgain) btnPlayAgain.textContent = 'Retry Mission';
     }
 }
 
@@ -1496,7 +1925,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const btnRestart = document.getElementById('btnRestart');
     if (btnRestart) {
         btnRestart.addEventListener('click', () => {
-            setupBattle();
+            setupBattle(state.mission);
             const endEl = document.getElementById('endScreen');
             if (endEl) endEl.style.display = 'none';
             const first = state.units.find(u => u.team === 0 && u.alive);
@@ -1508,9 +1937,31 @@ window.addEventListener('DOMContentLoaded', () => {
     const btnPlayAgain = document.getElementById('btnPlayAgain');
     if (btnPlayAgain) {
         btnPlayAgain.addEventListener('click', () => {
-            setupBattle();
             const endEl = document.getElementById('endScreen');
             if (endEl) endEl.style.display = 'none';
+
+            const heroesAlive = state.units && state.units.some(u => u.team === 0 && u.alive);
+            const enemiesAlive = state.units && state.units.some(u => u.team === 1 && u.alive);
+
+            if (!heroesAlive) {
+                setupBattle(state.mission);
+            } else if (!enemiesAlive) {
+                if (state.mission < 2) {
+                    state.campaignBonus = true;
+                    state.mission++;
+                    setupBattle(state.mission);
+                    logMsg(`Mission started: ${MISSIONS[state.mission].name}`);
+                } else {
+                    state.mission = 0;
+                    state.campaignBonus = false;
+                    state.units = null;
+                    setupBattle(0);
+                    logMsg(`Campaign restarted: ${MISSIONS[0].name}`);
+                }
+            } else {
+                setupBattle(state.mission);
+            }
+
             const first = state.units.find(u => u.team === 0 && u.alive);
             if (first) selectUnit(first.id);
             sfx('click');
